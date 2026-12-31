@@ -60,8 +60,11 @@ require it for Docker and `systemctl --user`.
    public link, e.g. `https://u1234-canting-ai.gpu3.petra.ac.id`.
 4. **No `GEMINI_API_KEY` on the server.** Visitors enter their own key in the app (or use mock mode). The image never
    contains `.env` (`.dockerignore` plus a delete step in the Dockerfile).
-5. **Lingering.** Ask the server admin to enable lingering for your account, so Docker and the app keep running after
-   you log out.
+5. **Lingering.** Run `loginctl enable-linger` once (it worked without the admin on gpu3). Without it, rootless
+   Docker and the app stop as soon as your last SSH session closes (the proxy then shows 502 Bad Gateway).
+
+Docker Hub's login server is blocked from gpu3, so `docker.sh` falls back to Google's Hub mirror
+(`mirror.gcr.io`) for the Python base image.
 
 Update to the latest code: `git pull && bash deploy/gpu3/docker.sh 3256 canting-ai`.
 Logs: `docker logs canting-ai`. Stop: `docker rm -f canting-ai`.
