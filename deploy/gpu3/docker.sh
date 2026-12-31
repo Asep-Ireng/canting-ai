@@ -23,8 +23,15 @@ docker info >/dev/null 2>&1 || {
   echo "!! Docker is not reachable at $DOCKER_HOST."
   echo "   Follow the gpu3 Rootless Docker guide first, then: systemctl --user start docker"; exit 1; }
 
-# 1. Build the image (Dockerfile in deploy/gpu3, context = repo root)
-docker build -f "$REPO/deploy/gpu3/Dockerfile" -t "$NAME" "$REPO"
+# 1. Build the image (Dockerfile in deploy/gpu3, context = repo root).
+# Docker Hub's auth server is blocked on some networks (gpu3 included), so fall back to Google's Hub mirror.
+BASE="python:3.12-slim"
+if ! docker pull -q "$BASE" >/dev/null 2>&1; then
+  BASE="mirror.gcr.io/library/python:3.12-slim"
+  echo "== Docker Hub unreachable, using $BASE"
+  docker pull -q "$BASE" >/dev/null
+fi
+docker build --build-arg BASE_IMAGE="$BASE" -f "$REPO/deploy/gpu3/Dockerfile" -t "$NAME" "$REPO"
 
 # 2. Replace the old container. Bind ONLY to the gpu3 loopback 127.0.0.2, as the guide requires.
 docker rm -f "$NAME" >/dev/null 2>&1 || true

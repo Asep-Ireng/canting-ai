@@ -1,7 +1,9 @@
 # Canting AI container for gpu3.petra.ac.id (rootless Docker).
 # Build from the repo root:  docker build -f deploy/gpu3/Dockerfile -t canting-ai .
 # No API key is baked in: visitors enter their own Gemini key in the app.
-FROM python:3.12-slim
+# BASE_IMAGE can point to a mirror when Docker Hub is blocked (docker.sh does this automatically)
+ARG BASE_IMAGE=python:3.12-slim
+FROM ${BASE_IMAGE}
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
