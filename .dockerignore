@@ -1,0 +1,14 @@
+# Keep secrets and bulky files out of the Docker build context
+**/.env
+**/*.env
+**/.env.*
+!**/.env.example
+.git
+**/.venv
+**/__pycache__
+**/*.pyc
+data
+docs
+*.pptx
+node_modules
+**/node_modules

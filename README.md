@@ -37,6 +37,40 @@ takes about 40 s).
 Limits: a Vercel function response is at most 4.5 MB, so images are returned as WebP (quality drops automatically
 for very large 4K results), and inputs are shrunk in the browser before sending.
 
+## Host on gpu3.petra.ac.id (rootless Docker)
+
+The app runs in a rootless Docker container bound to `127.0.0.2:<port>`, and the gpu3 reverse proxy
+(`reverse-proxy-publish`) gives it an HTTPS address. Guides: saturn.petra.ac.id → gpu3-specific guides →
+SSH access, Rootless Docker, Reverse Proxy, Systemd User Services. Everything below runs **over SSH**: the guides
+require it for Docker and `systemctl --user`.
+
+1. **SSH access (once).** In JupyterLab on gpu3, run `whoami` to get your username and add your public key
+   (`ssh-keygen -t ed25519` on your laptop, then the `.pub` line) to `~/.ssh/authorized_keys`. Then connect:
+   `ssh <username>@gpu3.petra.ac.id -p 1022`.
+2. **Rootless Docker (once).** Follow the gpu3 *Rootless Docker* guide until `docker run --rm hello-world` works, then
+   `systemctl --user enable docker`.
+3. **Deploy.** Pick a port `2xxx`–`65xxx`, where `xxx` = the last 3 digits of your NRP (e.g. `3256`):
+   ```bash
+   git clone https://github.com/Asep-Ireng/canting-ai.git
+   cd canting-ai
+   bash deploy/gpu3/docker.sh 3256 canting-ai
+   ```
+   It builds the image from `deploy/gpu3/Dockerfile`, runs it with `--restart unless-stopped -p 127.0.0.2:3256:8000`,
+   checks `/api/status`, adds the service to `~/services.toml` and runs `reverse-proxy-publish apply`, which prints the
+   public link, e.g. `https://u1234-canting-ai.gpu3.petra.ac.id`.
+4. **No `GEMINI_API_KEY` on the server.** Visitors enter their own key in the app (or use mock mode). The image never
+   contains `.env` (`.dockerignore` plus a delete step in the Dockerfile).
+5. **Lingering.** Ask the server admin to enable lingering for your account, so Docker and the app keep running after
+   you log out.
+
+Update to the latest code: `git pull && bash deploy/gpu3/docker.sh 3256 canting-ai`.
+Logs: `docker logs canting-ai`. Stop: `docker rm -f canting-ai`.
+
+**Backup route without Docker** (if Docker isn't allowed): `bash deploy/gpu3/setup.sh 3256 canting-ai` makes a Python
+venv, runs `uvicorn` on `127.0.0.2:3256` as the systemd user service `canting-ai`, and publishes it the same way.
+Update with `bash deploy/gpu3/update.sh`, logs with `journalctl --user -u canting-ai -n 50`. Use only one of the two
+routes: they share the port and the name.
+
 ## What works
 
 | Feature | How |
